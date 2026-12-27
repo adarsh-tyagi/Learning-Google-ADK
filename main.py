@@ -1,58 +1,80 @@
+
 import asyncio
 
-from google.adk.runners import Runner
-from google.adk.sessions import InMemorySessionService
-from google.genai import types
+from hr_assistant.services.agent_execution_service import (
+    AgentExecutionService
+)
 
-
-from hr_assistant.agent import root_agent
-
-
-APP_NAME = "hr_assistant"
-USER_ID = "user_1"
-SESSION_ID = "session_1"
 
 async def main():
-    session_service = InMemorySessionService()
-    await session_service.create_session(
-        app_name=APP_NAME,
-        user_id=USER_ID,
-        session_id=SESSION_ID
-    )
-    
-    runner = Runner(
-        agent=root_agent,
-        app_name=APP_NAME,
-        session_service=session_service
-    )
-    
-    while True:
-        print(f"NOTE: Enter exit to end the session.")
-        user_query = input("Enter you query: ")
-        if user_query.lower() == "exit":
-            break
-        
-    
-        message = types.Content(
-            role="user",
-            parts=[
-                types.Part(text=user_query)
-            ]
-        )
-    
-        async for event in runner.run_async(
-            user_id=USER_ID,
-            session_id=SESSION_ID,
-            new_message=message
-        ):
-            # print(f"Event: {event}")
-            print(f"Event Author: {event.author}")
-            if event.is_final_response():
-                if event.content and event.content.parts:
-                    for part in event.content.parts:
-                        if part.text:
-                            print(f"Agent: {part.text}")
-                        
+
+    service = AgentExecutionService()
+
+    user_id = "user_1"
+    session_id = "session_1"
+
+    print("HR Assistant")
+    print("Type 'exit' to quit.")
+    print("Type 'new' to create a new session.")
+
+    session_count = 1
+
+    try:
+
+        while True:
+
+            message = await asyncio.to_thread(
+                input,
+                "\nYou: "
+            )
+
+            message = message.strip()
+
+            if not message:
+                continue
+
+            if message.lower() == "exit":
+                break
+
+            if message.lower() == "new":
+
+                session_count += 1
+
+                session_id = (
+                    f"session_{session_count}"
+                )
+
+                print(
+                    "New session:",
+                    session_id
+                )
+
+                continue
+
+            try:
+
+                response = await service.ask(
+                    user_id=user_id,
+                    session_id=session_id,
+                    message=message
+                )
+
+                print(
+                    "\nAssistant:",
+                    response
+                )
+
+            except Exception as exc:
+
+                print(
+                    "Agent request failed:",
+                    type(exc).__name__
+                )
+
+    finally:
+
+        await service.close()
+
 
 if __name__ == "__main__":
     asyncio.run(main())

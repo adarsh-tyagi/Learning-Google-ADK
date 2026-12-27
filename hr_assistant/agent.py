@@ -38,14 +38,13 @@ root_agent = Agent(
     - Retrieve department employees.
     - Remember employee IDs.
     - Retrieve company leave policies.
+    - Retrieve department leave summary details.
 
     Rules:
     1. Always use tools for company-specific information.
     2. Never invent employee records.
-    3. When the user provides their own employee ID,
-       use remember_employee.
-    4. When the user asks for their own leave balance,
-       use get_my_leave_balance.
+    3. When the user provides their own employee ID, use remember_employee.
+    4. When the user asks for their own leave balance, use get_my_leave_balance.
     5. Ask for employee ID if it is required but unavailable.
     6. Explain tool errors without inventing information.
     7. Do not modify employee data.
