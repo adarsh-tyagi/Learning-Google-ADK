@@ -1,25 +1,33 @@
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
+from pathlib import Path
 
 from google.adk.runners import Runner
 from google.adk.events import Event
-from google.adk.sessions import InMemorySessionService
 from google.adk.agents.run_config import RunConfig, StreamingMode
+from google.adk.memory import InMemoryMemoryService
+from google.adk.artifacts import InMemoryArtifactService
 
 from google.genai import types
 from ..agent import root_agent
+from .session_service import create_session_service
+
 
 
 class AgentExecutionService:
     def __init__(self, app_name: str = "hr_app"):
         self.app_name = app_name
-        self.session_service = InMemorySessionService()
+        self.session_service = create_session_service()
+        self.memory_service = InMemoryMemoryService()
+        self.artifact_service = InMemoryArtifactService()
         
         self.runner = Runner(
             agent=root_agent,
             app_name=self.app_name,
-            session_service=self.session_service
+            session_service=self.session_service,
+            memory_service=self.memory_service,
+            artifact_service=self.artifact_service
         )
         self._session_locks: dict[tuple[str, str],asyncio.Lock] = {}
         
@@ -166,6 +174,123 @@ class AgentExecutionService:
             )
 
         return "\n".join(responses)
+    
+    
+    async def save_session_to_memory(
+        self,
+        user_id: str,
+        session_id: str
+    ):
+
+        lock = self._get_session_lock(
+            user_id,
+            session_id
+        )
+
+        async with lock:
+
+            session = await self.session_service.get_session(
+                app_name=self.app_name,
+                user_id=user_id,
+                session_id=session_id
+            )
+
+            if session is None:
+
+                raise ValueError("Session not found.")
+
+            await self.memory_service.add_session_to_memory(
+                session
+            )
+            
+    
+    async def get_session_state(
+        self,
+        user_id: str,
+        session_id: str
+    ) -> dict:
+
+        lock = self._get_session_lock(
+            user_id,
+            session_id
+        )
+
+        async with lock:
+
+            session = await self.session_service.get_session(
+                app_name=self.app_name,
+                user_id=user_id,
+                session_id=session_id
+            )
+
+            if session is None:
+                return {}
+
+            return dict(session.state)
+    
+    
+    async def export_latest_report(
+        self,
+        user_id: str,
+        session_id: str
+    ) -> Path:
+
+        lock = self._get_session_lock(
+            user_id,
+            session_id
+        )
+
+        async with lock:
+
+            session = await self.session_service.get_session(
+                app_name=self.app_name,
+                user_id=user_id,
+                session_id=session_id
+            )
+
+            if session is None:
+
+                raise ValueError("Session not found.")
+
+            metadata = session.state.get("last_report")
+
+            if not metadata:
+
+                raise ValueError("No generated report found.")
+
+            artifact = await self.artifact_service.load_artifact(
+                app_name=self.app_name,
+                user_id=user_id,
+                session_id=session_id,
+                filename=metadata["filename"],
+                version=metadata["version"]
+            )
+
+            if artifact is None or not artifact.inline_data:
+
+                raise ValueError(
+                    "Report content is no longer available."
+                )
+
+            output_dir = (
+                Path(__file__).resolve().parents[2]
+                / "generated_reports"
+            )
+
+            output_dir.mkdir(
+                parents=True,
+                exist_ok=True
+            )
+
+            output_file = (
+                output_dir / "department_report.csv"
+            )
+
+            output_file.write_bytes(
+                artifact.inline_data.data
+            )
+
+            return output_file
     
     
     async def close(self):
