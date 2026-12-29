@@ -105,7 +105,7 @@ class AgentExecutionService:
                     if streaming
                     else StreamingMode.NONE
                 ),
-                max_llm_calls=5
+                max_llm_calls=10
             )
             
             events = self.runner.run_async(
@@ -158,6 +158,9 @@ class AgentExecutionService:
             async for event in events:
 
                 if event.partial:
+                    continue
+                
+                if event.author != root_agent.name:
                     continue
 
                 if event.is_final_response():
