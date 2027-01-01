@@ -1,0 +1,16 @@
+services:
+  hr-assistant:
+    build: .
+    env_file:
+      - .env
+    environment:
+      HR_DB_PATH: /app/data/hr_assistant.db
+      HR_ARTIFACT_DIR: /app/data/artifacts
+    ports:
+      - "8000:8000"
+    volumes:
+      - hr_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  hr_data:
