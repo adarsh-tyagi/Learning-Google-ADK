@@ -1,0 +1,81 @@
+{
+    "eval_set_id": "hr_policy_eval",
+    "name": "HR Policy Evaluation",
+    "description": "Evaluate the HR MCP agent using fixed policy data.",
+    "eval_cases": [
+        {
+            "eval_id": "annual_leave",
+            "conversation": [
+                {
+                    "invocation_id": "annual_leave_1",
+                    "user_content": {
+                        "role": "user",
+                        "parts": [
+                            {
+                                "text": "How many annual leave days do employees receive?"
+                            }
+                        ]
+                    },
+                    "final_response": {
+                        "role": "model",
+                        "parts": [
+                            {
+                                "text": "Employees receive 20 annual leave days."
+                            }
+                        ]
+                    },
+                    "intermediate_data": {
+                        "tool_uses": [
+                            {
+                                "name": "get_leave_policy",
+                                "args": {}
+                            }
+                        ]
+                    }
+                }
+            ],
+            "session_input": {
+                "app_name": "hr_mcp_agent",
+                "user_id": "user_101",
+                "state": {}
+            }
+        },
+        {
+            "eval_id": "sick_leave",
+            "conversation": [
+                {
+                    "invocation_id": "sick_leave_1",
+                    "user_content": {
+                        "role": "user",
+                        "parts": [
+                            {
+                                "text": "How many sick leave days does the company provide?"
+                            }
+                        ]
+                    },
+                    "final_response": {
+                        "role": "model",
+                        "parts": [
+                            {
+                                "text": "The company provides 10 sick leave days."
+                            }
+                        ]
+                    },
+                    "intermediate_data": {
+                        "tool_uses": [
+                            {
+                                "name": "get_leave_policy",
+                                "args": {}
+                            }
+                        ]
+                    }
+                }
+            ],
+            "session_input": {
+                "app_name": "hr_mcp_agent",
+                "user_id": "user_101",
+                "state": {}
+            }
+        }
+    ]
+}

@@ -13,6 +13,7 @@ from google.genai import types
 from ..agent import root_agent
 from .session_service import create_session_service
 from ..plugins.audit_plugin import AuditPlugin
+from ..plugins.monitoring_plugin import MonitoringPlugin
 
 
 
@@ -29,7 +30,10 @@ class AgentExecutionService:
             session_service=self.session_service,
             memory_service=self.memory_service,
             artifact_service=self.artifact_service,
-            plugins=[AuditPlugin()]
+            plugins=[
+                AuditPlugin(), 
+                MonitoringPlugin()
+            ]
         )
         self._session_locks: dict[tuple[str, str],asyncio.Lock] = {}
         
